@@ -1,0 +1,22 @@
+# Clear existing rules
+-D
+
+# Buffer configuration for high-throughput logging
+-b 8192
+-f 1
+--backlog_wait_time 60000
+
+# Monitor suspicious execution paths within the sandbox runtime
+-w /usr/bin/python3 -p x -k ai_runtime_exec
+-w /usr/bin/bash -p x -k ai_shell_spawn
+
+# Monitor modifications to network configurations by the agent
+-a always,exit -F arch=b64 -S socket,connect -k ai_network_socket
+-w /etc/resolv.conf -p wa -k ai_dns_modify
+
+# Track privilege escalation attempts or user mutations
+-w /etc/passwd -p wa -k identity_mutation
+-a always,exit -F arch=b64 -S setuid,setgid -k priv_escalation
+
+# Make configuration immutable (Requires reboot to modify rules)
+-e 2

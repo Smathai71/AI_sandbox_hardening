@@ -1,0 +1,47 @@
+[Unit]
+Description=Hardened Sandbox Environment for Untrusted AI Agents
+After=network.target
+
+[Service]
+Type=simple
+User=ai-sandbox-user
+Group=ai-sandbox-group
+WorkingDirectory=/var/lib/ai-sandbox
+ExecStart=/usr/bin/python3 /var/lib/ai-sandbox/agent_runtime.py
+
+# --- Systemd Hardening & Blast Radius Containment ---
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateIPC=true
+RestrictSUIDSGID=true
+
+# Restrict System Calls (Allow only execution, core I/O, memory)
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Network Isolation (Restrict to localhost / explicit API endpoints)
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# Directory access mapping
+ReadWritePaths=/var/lib/ai-sandbox/workspace
+ReadOnlyPaths=/usr/bin/python3
+
+# Resource limits
+MemoryMax=512M
+CPUQuota=50%
+TasksMax=100
+
+# Restart policy
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target
